@@ -1,0 +1,31 @@
+# Compiled / Build outputs
+target/
+build/
+*.jar
+*.war
+*.ear
+*.class
+
+# Maven wrapper / logs
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+*.log
+
+# IDE & OS files
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+.DS_Store
+Thumbs.db
+
+# Secrets & Environment files (NEVER commit)
+.env
+.env.*
+*.pem
+*.key
+aws-credentials.json
+application-local.properties
+application-local.yml
