@@ -49,7 +49,7 @@ jobs:
   sonarqube-quality-gate:
     name: SonarCloud Code Quality Gate
     needs: build-and-test
-    if: ${{ secrets.SONAR_TOKEN != '' }}
+    if: ${{ vars.SONAR_ORGANIZATION != '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -97,7 +97,7 @@ jobs:
   deploy-to-aws:
     name: Zero-Downtime Deploy to AWS
     needs: [ build-and-test, trivy-security-scan ]
-    if: github.ref == 'refs/heads/main' && secrets.AWS_ROLE_ARN != ''
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -110,18 +110,19 @@ jobs:
           path: dist
 
       - name: Authenticate to AWS via OIDC (No Static Keys)
+        if: ${{ secrets.AWS_ROLE_ARN != '' }}
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+          aws-region: ${{ vars.AWS_REGION || 'ap-southeast-2' }}
 
       - name: Sync Static Frontend to S3 (CloudFront Origin)
-        if: ${{ vars.S3_STATIC_BUCKET != '' }}
+        if: ${{ secrets.AWS_ROLE_ARN != '' && vars.S3_STATIC_BUCKET != '' }}
         run: |
           aws s3 sync static-web/ s3://${{ vars.S3_STATIC_BUCKET }}/ --delete
 
       - name: Deploy JARs to AWS Elastic Beanstalk (if configured)
-        if: ${{ vars.EB_DEPLOY_BUCKET != '' }}
+        if: ${{ secrets.AWS_ROLE_ARN != '' && vars.EB_DEPLOY_BUCKET != '' }}
         run: |
           VERSION_TAG="v-${{ github.run_number }}"
           for svc in eureka-server inventory-service order-service payment-service notification-service delivery-service; do

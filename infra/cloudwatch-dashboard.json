@@ -11,7 +11,7 @@
         "metrics": [
           [ "AWS/EC2", "CPUUtilization", { "stat": "Average", "period": 60 } ]
         ],
-        "region": "us-east-1",
+        "region": "ap-southeast-2",
         "annotations": {
           "horizontal": [
             { "label": "Scale-Out Threshold (70%)", "value": 70 }
