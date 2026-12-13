@@ -1,5 +1,4 @@
 {
-  "Comment": "Least-privilege IAM RBAC policy for LuxeRetail Flash Sale Runtime (EC2 / Elastic Beanstalk / App Runner Role)",
   "Version": "2012-10-17",
   "Statement": [
     {

@@ -52,6 +52,11 @@
 
   <script>
     const out = document.getElementById('output');
+    if (window.location.protocol.startsWith('http') &&
+        !['localhost', '127.0.0.1'].includes(window.location.hostname)) {
+      document.getElementById('inventoryUrl').value = window.location.origin;
+      document.getElementById('orderUrl').value = window.location.origin;
+    }
 
     function selectProduct(id) {
       document.getElementById('productId').value = id;

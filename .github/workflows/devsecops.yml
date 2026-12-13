@@ -86,7 +86,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run Trivy Vulnerability & Config Scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: 'fs'
           scan-ref: '.'
@@ -121,13 +121,24 @@ jobs:
       - name: Sync Static Frontend to S3 (CloudFront Origin)
         if: ${{ env.HAS_AWS_ROLE == 'true' && vars.S3_STATIC_BUCKET != '' }}
         run: |
-          aws s3 sync static-web/ s3://${{ vars.S3_STATIC_BUCKET }}/ --delete --exclude "orders-archive/*"
+          aws s3 sync static-web/ s3://${{ vars.S3_STATIC_BUCKET }}/ --delete --exclude "orders-archive/*" --exclude "deployments/*"
 
-      - name: Deploy JARs to AWS Elastic Beanstalk (if configured)
-        if: ${{ env.HAS_AWS_ROLE == 'true' && vars.EB_DEPLOY_BUCKET != '' }}
+      - name: Upload Microservice JARs to S3 & Deploy to EC2
+        if: ${{ env.HAS_AWS_ROLE == 'true' && vars.S3_STATIC_BUCKET != '' }}
         run: |
           VERSION_TAG="v-${{ github.run_number }}"
           for svc in eureka-server inventory-service order-service payment-service notification-service delivery-service; do
-            aws s3 cp "dist/${svc}/target/${svc}-1.0.0.jar" "s3://${{ vars.EB_DEPLOY_BUCKET }}/${svc}-${VERSION_TAG}.jar"
+            aws s3 cp "dist/${svc}/target/${svc}-1.0.0.jar" "s3://${{ vars.S3_STATIC_BUCKET }}/deployments/latest/${svc}.jar"
           done
-          echo "Uploaded version ${VERSION_TAG} to S3 deployment bucket."
+          echo "Uploaded ${VERSION_TAG} JARs to S3."
+          INSTANCE_IDS=$(aws ec2 describe-instances \
+            --filters "Name=tag:Project,Values=LuxeRetail" "Name=instance-state-name,Values=running" \
+            --query "Reservations[].Instances[].InstanceId" --output text)
+          if [ -n "$INSTANCE_IDS" ]; then
+            echo "Deploying ${VERSION_TAG} to running EC2 instances via SSM: $INSTANCE_IDS"
+            aws ssm send-command \
+              --instance-ids $INSTANCE_IDS \
+              --document-name "AWS-RunShellScript" \
+              --comment "Deploy LuxeRetail ${VERSION_TAG}" \
+              --parameters 'commands=["for svc in eureka-server inventory-service order-service payment-service notification-service delivery-service; do aws s3 cp s3://'"${{ vars.S3_STATIC_BUCKET }}"'/deployments/latest/${svc}.jar /opt/luxeretail/jars/${svc}.jar; done","systemctl restart luxe-eureka","sleep 15","systemctl restart luxe-inventory luxe-payment luxe-notification luxe-delivery luxe-order"]' || true
+          fi
