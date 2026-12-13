@@ -30,7 +30,7 @@
         "metrics": [
           [ "AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", "luxeretail-flashsale-orders", { "stat": "Sum", "period": 60 } ]
         ],
-        "region": "us-east-1"
+        "region": "ap-southeast-2"
       }
     }
   ]

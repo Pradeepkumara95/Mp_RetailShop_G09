@@ -99,6 +99,8 @@ jobs:
     needs: [ build-and-test, trivy-security-scan ]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    env:
+      HAS_AWS_ROLE: ${{ secrets.AWS_ROLE_ARN != '' }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -110,19 +112,19 @@ jobs:
           path: dist
 
       - name: Authenticate to AWS via OIDC (No Static Keys)
-        if: ${{ secrets.AWS_ROLE_ARN != '' }}
+        if: ${{ env.HAS_AWS_ROLE == 'true' }}
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION || 'ap-southeast-2' }}
 
       - name: Sync Static Frontend to S3 (CloudFront Origin)
-        if: ${{ secrets.AWS_ROLE_ARN != '' && vars.S3_STATIC_BUCKET != '' }}
+        if: ${{ env.HAS_AWS_ROLE == 'true' && vars.S3_STATIC_BUCKET != '' }}
         run: |
-          aws s3 sync static-web/ s3://${{ vars.S3_STATIC_BUCKET }}/ --delete
+          aws s3 sync static-web/ s3://${{ vars.S3_STATIC_BUCKET }}/ --delete --exclude "orders-archive/*"
 
       - name: Deploy JARs to AWS Elastic Beanstalk (if configured)
-        if: ${{ secrets.AWS_ROLE_ARN != '' && vars.EB_DEPLOY_BUCKET != '' }}
+        if: ${{ env.HAS_AWS_ROLE == 'true' && vars.EB_DEPLOY_BUCKET != '' }}
         run: |
           VERSION_TAG="v-${{ github.run_number }}"
           for svc in eureka-server inventory-service order-service payment-service notification-service delivery-service; do
