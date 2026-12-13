@@ -1,0 +1,37 @@
+{
+  "widgets": [
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "LuxeRetail Compute CPU Utilization (Auto-Scaling Trigger)",
+        "metrics": [
+          [ "AWS/EC2", "CPUUtilization", { "stat": "Average", "period": 60 } ]
+        ],
+        "region": "us-east-1",
+        "annotations": {
+          "horizontal": [
+            { "label": "Scale-Out Threshold (70%)", "value": 70 }
+          ]
+        }
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 0,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Flash Sale Order Queue Depth (SQS)",
+        "metrics": [
+          [ "AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", "luxeretail-flashsale-orders", { "stat": "Sum", "period": 60 } ]
+        ],
+        "region": "us-east-1"
+      }
+    }
+  ]
+}

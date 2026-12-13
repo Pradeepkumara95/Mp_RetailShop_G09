@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LuxeRetail Global Flash Sale (S3 + CloudFront Demo)</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; background: #0f172a; color: #e2e8f0; }
+    h1 { color: #f8fafc; margin-bottom: 0.25rem; }
+    .subtitle { color: #94a3b8; margin-bottom: 1.5rem; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
+    label { display: block; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 0.25rem; }
+    input, select, button { padding: 0.55rem 0.75rem; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; }
+    input { width: 100%; box-sizing: border-box; margin-bottom: 0.75rem; }
+    button { background: #2563eb; border-color: #2563eb; cursor: pointer; font-weight: 600; }
+    button:hover { background: #1d4ed8; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+    pre { background: #020617; padding: 0.75rem; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <h1>LuxeRetail Global Flash Sale</h1>
+  <p class="subtitle">Static storefront hosted on Amazon S3 + CloudFront CDN calling AWS Spring Boot + Eureka microservices</p>
+
+  <div class="card">
+    <label for="inventoryUrl">Inventory Service Base URL</label>
+    <input id="inventoryUrl" value="http://localhost:8081" />
+    <label for="orderUrl">Order Service Base URL</label>
+    <input id="orderUrl" value="http://localhost:8080" />
+    <button onclick="loadInventory()">Refresh Flash Sale Inventory</button>
+    <button onclick="checkDiscovery()">Check Eureka Discovery</button>
+  </div>
+
+  <div id="inventoryGrid" class="grid"></div>
+
+  <div class="card">
+    <h3>Place Flash Sale Order</h3>
+    <label for="productId">Product ID</label>
+    <input id="productId" value="LUX-WATCH-01" />
+    <label for="quantity">Quantity</label>
+    <input id="quantity" type="number" min="1" value="1" />
+    <label for="email">Customer Email</label>
+    <input id="email" type="email" value="shopper@luxeretail.com" />
+    <button onclick="placeOrder()">Buy Now</button>
+  </div>
+
+  <div class="card">
+    <h3>Live API Output</h3>
+    <pre id="output">Click "Refresh Flash Sale Inventory" to test.</pre>
+  </div>
+
+  <script>
+    const out = document.getElementById('output');
+
+    async function loadInventory() {
+      const base = document.getElementById('inventoryUrl').value.replace(/\/$/, '');
+      const res = await fetch(`${base}/api/inventory`);
+      const data = await res.json();
+      document.getElementById('inventoryGrid').innerHTML = data.map(item => `
+        <div class="card">
+          <strong>${item.name}</strong><br/>
+          <small>${item.productId}</small><br/>
+          Price: $${item.price}<br/>
+          Stock left: <strong>${item.availableStock}</strong>
+        </div>
+      `).join('');
+      out.textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function checkDiscovery() {
+      const base = document.getElementById('orderUrl').value.replace(/\/$/, '');
+      const res = await fetch(`${base}/api/orders/discovery-status`);
+      out.textContent = JSON.stringify(await res.json(), null, 2);
+    }
+
+    async function placeOrder() {
+      const base = document.getElementById('orderUrl').value.replace(/\/$/, '');
+      const res = await fetch(`${base}/api/orders`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          productId: document.getElementById('productId').value,
+          quantity: Number(document.getElementById('quantity').value),
+          customerEmail: document.getElementById('email').value
+        })
+      });
+      out.textContent = JSON.stringify(await res.json(), null, 2);
+      loadInventory();
+    }
+  </script>
+</body>
+</html>

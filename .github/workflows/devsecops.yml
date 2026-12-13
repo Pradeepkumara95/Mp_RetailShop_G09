@@ -1,0 +1,127 @@
+name: LuxeRetail DevSecOps CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, "feat/**" ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  id-token: write
+  contents: read
+  security-events: write
+
+jobs:
+  build-and-test:
+    name: Maven Build & JUnit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Make Maven Wrapper Executable
+        run: chmod +x mvnw
+
+      - name: Build & Run Unit Tests
+        run: ./mvnw -B clean verify
+
+      - name: Upload Built Microservice JARs
+        uses: actions/upload-artifact@v4
+        with:
+          name: service-jars
+          path: |
+            eureka-server/target/*.jar
+            inventory-service/target/*.jar
+            order-service/target/*.jar
+
+  sonarqube-quality-gate:
+    name: SonarCloud Code Quality Gate
+    needs: build-and-test
+    if: ${{ secrets.SONAR_TOKEN != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Make Maven Wrapper Executable
+        run: chmod +x mvnw
+
+      - name: Run Maven & SonarCloud Analysis
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: >
+          ./mvnw -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+          -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+          -Dsonar.host.url=https://sonarcloud.io
+
+  trivy-security-scan:
+    name: Trivy Filesystem & IaC Security Scan
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Run Trivy Vulnerability & Config Scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          format: 'table'
+          ignore-unfixed: true
+          severity: 'CRITICAL,HIGH'
+
+  deploy-to-aws:
+    name: Zero-Downtime Deploy to AWS
+    needs: [ build-and-test, trivy-security-scan ]
+    if: github.ref == 'refs/heads/main' && secrets.AWS_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Download Built JAR Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: service-jars
+          path: dist
+
+      - name: Authenticate to AWS via OIDC (No Static Keys)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+
+      - name: Sync Static Frontend to S3 (CloudFront Origin)
+        if: ${{ vars.S3_STATIC_BUCKET != '' }}
+        run: |
+          aws s3 sync static-web/ s3://${{ vars.S3_STATIC_BUCKET }}/ --delete
+
+      - name: Deploy JARs to AWS Elastic Beanstalk (if configured)
+        if: ${{ vars.EB_DEPLOY_BUCKET != '' }}
+        run: |
+          VERSION_TAG="v-${{ github.run_number }}"
+          aws s3 cp dist/eureka-server/target/eureka-server-1.0.0.jar s3://${{ vars.EB_DEPLOY_BUCKET }}/eureka-server-${VERSION_TAG}.jar
+          aws s3 cp dist/inventory-service/target/inventory-service-1.0.0.jar s3://${{ vars.EB_DEPLOY_BUCKET }}/inventory-service-${VERSION_TAG}.jar
+          aws s3 cp dist/order-service/target/order-service-1.0.0.jar s3://${{ vars.EB_DEPLOY_BUCKET }}/order-service-${VERSION_TAG}.jar
+          echo "Uploaded version ${VERSION_TAG} to S3 deployment bucket."

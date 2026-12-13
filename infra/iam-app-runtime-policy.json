@@ -1,0 +1,35 @@
+{
+  "Comment": "Least-privilege IAM RBAC policy for LuxeRetail Flash Sale Runtime (EC2 / Elastic Beanstalk / App Runner Role)",
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowSendOrderToSQS",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:SendMessage",
+        "sqs:GetQueueAttributes",
+        "sqs:GetQueueUrl"
+      ],
+      "Resource": "arn:aws:sqs:us-east-1:<AWS_ACCOUNT_ID>:luxeretail-flashsale-orders"
+    },
+    {
+      "Sid": "AllowReadDbSecretsFromSecretsManager",
+      "Effect": "Allow",
+      "Action": [
+        "secretsmanager:GetSecretValue"
+      ],
+      "Resource": "arn:aws:secretsmanager:us-east-1:<AWS_ACCOUNT_ID>:secret:luxeretail/*"
+    },
+    {
+      "Sid": "AllowCloudWatchLoggingAndMetrics",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents",
+        "cloudwatch:PutMetricData"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
