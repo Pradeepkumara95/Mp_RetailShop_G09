@@ -1,0 +1,50 @@
+name: LuxeRetail Container Security Scan
+
+on:
+  push:
+    branches:
+      - container-security-test
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  container-security:
+    name: Docker Build and Trivy Security Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Make Maven Wrapper Executable
+        run: chmod +x mvnw
+
+      - name: Build Inventory Service
+        run: ./mvnw -B -pl inventory-service -am clean package
+
+      - name: Build Docker Image
+        run: |
+          docker build \
+            -t luxeretail-inventory:local \
+            ./inventory-service
+
+      - name: Verify Docker Image
+        run: docker images luxeretail-inventory
+
+      - name: Trivy Container Security Scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: luxeretail-inventory:local
+          format: table
+          severity: HIGH,CRITICAL
+          exit-code: '1'
