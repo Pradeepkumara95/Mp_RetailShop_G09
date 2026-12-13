@@ -10,7 +10,7 @@
         "sqs:GetQueueAttributes",
         "sqs:GetQueueUrl"
       ],
-      "Resource": "arn:aws:sqs:us-east-1:<AWS_ACCOUNT_ID>:luxeretail-flashsale-orders"
+      "Resource": "arn:aws:sqs:us-east-1:160434271168:luxeretail-flashsale-orders"
     },
     {
       "Sid": "AllowReadDbSecretsFromSecretsManager",
@@ -18,7 +18,7 @@
       "Action": [
         "secretsmanager:GetSecretValue"
       ],
-      "Resource": "arn:aws:secretsmanager:us-east-1:<AWS_ACCOUNT_ID>:secret:luxeretail/*"
+      "Resource": "arn:aws:secretsmanager:us-east-1:160434271168:secret:luxeretail/*"
     },
     {
       "Sid": "AllowCloudWatchLoggingAndMetrics",

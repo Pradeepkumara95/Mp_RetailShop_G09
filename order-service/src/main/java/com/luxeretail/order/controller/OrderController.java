@@ -4,6 +4,7 @@ import com.luxeretail.order.dto.OrderRequest;
 import com.luxeretail.order.model.FlashOrder;
 import com.luxeretail.order.service.OrderService;
 import jakarta.validation.Valid;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.cloud.client.ServiceInstance;
@@ -25,6 +26,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/orders")
 @CrossOrigin(origins = "*")
 public class OrderController {
+
+    private static final List<String> EXPECTED_MICROSERVICES = List.of(
+            "inventory-service",
+            "order-service",
+            "payment-service",
+            "notification-service",
+            "delivery-service"
+    );
 
     private final OrderService orderService;
     private final DiscoveryClient discoveryClient;
@@ -52,14 +61,17 @@ public class OrderController {
 
     @GetMapping("/discovery-status")
     public Map<String, Object> discoveryStatus() {
-        List<String> services = discoveryClient.getServices();
-        List<String> inventoryInstances = discoveryClient.getInstances("inventory-service").stream()
-                .map(ServiceInstance::getUri)
-                .map(Object::toString)
-                .toList();
+        Map<String, List<String>> instancesByService = new LinkedHashMap<>();
+        for (String service : EXPECTED_MICROSERVICES) {
+            List<String> uris = discoveryClient.getInstances(service).stream()
+                    .map(ServiceInstance::getUri)
+                    .map(Object::toString)
+                    .toList();
+            instancesByService.put(service, uris);
+        }
         return Map.of(
-                "registeredServices", services,
-                "inventoryServiceInstances", inventoryInstances
+                "registeredServices", discoveryClient.getServices(),
+                "microserviceInstances", instancesByService
         );
     }
 }

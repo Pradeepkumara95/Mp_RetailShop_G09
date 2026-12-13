@@ -1,45 +1,50 @@
 # LuxeRetail Flash Sale — 5-Member AWS Implementation & Report Guide
 
-## 1. System Architecture (Spring Eureka Server + 2 Discovery Client Microservices)
+## 1. System Architecture (Spring Eureka Server + 5 Discovery Client Microservices)
 
 ```mermaid
 flowchart LR
     User["Global Shopper (< 2s Latency)"] --> CF["Amazon CloudFront + S3 (static-web/)"]
-    User --> Order["order-service :8080 (Eureka Client)"]
-    Order -->|"Service Discovery"| Eureka["eureka-server :8761 (Eureka Server)"]
-    Inventory["inventory-service :8081 (Eureka Client)"] -->|"Registers"| Eureka
+    User --> Order["order-service :8080"]
+    Order -->|"Discovery"| Eureka["eureka-server :8761"]
+    Inventory["inventory-service :8081"] -->|"Registers"| Eureka
+    Payment["payment-service :8082"] -->|"Registers"| Eureka
+    Notification["notification-service :8083"] -->|"Registers"| Eureka
+    Delivery["delivery-service :8084"] -->|"Registers"| Eureka
     Order -->|"@LoadBalanced REST"| Inventory
+    Order -->|"@LoadBalanced REST"| Payment
+    Order -->|"@LoadBalanced REST"| Delivery
+    Order -->|"@LoadBalanced REST"| Notification
     Order -->|"Async Decoupling"| SQS["Amazon SQS (luxeretail-flashsale-orders)"]
     Order --> RDS["Amazon RDS PostgreSQL / H2"]
-    Inventory --> RDS
     Secrets["AWS Secrets Manager"] -.->|"DB Credentials"| Order
-    Secrets -.->|"DB Credentials"| Inventory
     Order -.->|"Logs & Metrics"| CW["Amazon CloudWatch"]
-    Inventory -.->|"Logs & Metrics"| CW
 ```
 
 ---
 
 ## 2. Running Locally (For Testing & Screenshots)
 
-Open **3 terminals** in the repo root (Java 17 required; Maven Wrapper is included):
+Use the 1-command helper in PowerShell (Java 17 required; Maven Wrapper is included):
 
-1. **Terminal 1 — Eureka Discovery Server (`http://localhost:8761`):**
-   ```powershell
-   .\mvnw.cmd -pl eureka-server spring-boot:run
-   ```
-2. **Terminal 2 — Inventory Service (`http://localhost:8081`):**
-   ```powershell
-   .\mvnw.cmd -pl inventory-service spring-boot:run
-   ```
-3. **Terminal 3 — Order Service (`http://localhost:8080`):**
-   ```powershell
-   .\mvnw.cmd -pl order-service spring-boot:run
-   ```
+```powershell
+.\scripts\start-local.ps1
+```
+
+Or run each in its own terminal (`eureka-server`, `inventory-service`, `order-service`, `payment-service`, `notification-service`, `delivery-service`):
+```powershell
+.\mvnw.cmd -pl eureka-server spring-boot:run
+.\mvnw.cmd -pl inventory-service spring-boot:run
+.\mvnw.cmd -pl payment-service spring-boot:run
+.\mvnw.cmd -pl notification-service spring-boot:run
+.\mvnw.cmd -pl delivery-service spring-boot:run
+.\mvnw.cmd -pl order-service spring-boot:run
+```
 
 Verify Eureka Discovery live:
-* Open `http://localhost:8761` in a browser $\rightarrow$ confirm `INVENTORY-SERVICE` and `ORDER-SERVICE` appear under **Instances currently registered with Eureka**.
-* Open `static-web/index.html` in a browser and click **Refresh Flash Sale Inventory**, **Check Eureka Discovery**, and **Buy Now**.
+* Open `http://localhost:8761` in a browser $\rightarrow$ confirm all **5 microservices** (`INVENTORY-SERVICE`, `ORDER-SERVICE`, `PAYMENT-SERVICE`, `NOTIFICATION-SERVICE`, `DELIVERY-SERVICE`) appear under **Instances currently registered with Eureka**.
+* Open `static-web/index.html` in a browser and click **Refresh Flash Sale Inventory**, **Check All 5 Services in Eureka**, and **Buy Now**.
+* Stop all 6 local services anytime with `.\scripts\stop-local.ps1`.
 
 ---
 

@@ -1,7 +1,10 @@
 package com.luxeretail.order.service;
 
+import com.luxeretail.order.dto.DeliveryResponse;
 import com.luxeretail.order.dto.InventoryResponse;
+import com.luxeretail.order.dto.NotificationResponse;
 import com.luxeretail.order.dto.OrderRequest;
+import com.luxeretail.order.dto.PaymentResponse;
 import com.luxeretail.order.model.FlashOrder;
 import com.luxeretail.order.repository.OrderRepository;
 import java.math.BigDecimal;
@@ -11,27 +14,35 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Coordinates stock reservation via Eureka and async order queuing via SQS.
+ * Orchestrates flash-sale checkout across Inventory, Payment, Delivery, Notification, and SQS.
  */
 @Service
 public class OrderService {
 
     private final OrderRepository orderRepository;
-    private final InventoryClient inventoryClient;
+    private final OrderDownstreamClient downstreamClient;
     private final SqsOrderPublisher sqsOrderPublisher;
 
     public OrderService(
             OrderRepository orderRepository,
-            InventoryClient inventoryClient,
+            OrderDownstreamClient downstreamClient,
             SqsOrderPublisher sqsOrderPublisher) {
         this.orderRepository = orderRepository;
-        this.inventoryClient = inventoryClient;
+        this.downstreamClient = downstreamClient;
         this.sqsOrderPublisher = sqsOrderPublisher;
     }
 
     public FlashOrder placeOrder(OrderRequest request) {
-        InventoryResponse inventory = inventoryClient.reserveStock(request.productId(), request.quantity());
+        InventoryResponse inventory = downstreamClient.reserveStock(request.productId(), request.quantity());
         BigDecimal total = inventory.price().multiply(BigDecimal.valueOf(request.quantity()));
+
+        PaymentResponse payment = downstreamClient.chargePayment(request.customerEmail(), total);
+        DeliveryResponse delivery = downstreamClient.scheduleDelivery(
+                request.productId(), request.quantity(), request.customerEmail());
+        NotificationResponse notification = downstreamClient.sendNotification(
+                request.customerEmail(),
+                "Order confirmed for " + request.quantity() + "x " + inventory.name()
+                        + " | Tracking: " + delivery.trackingNumber());
         String sqsMessageId = sqsOrderPublisher.publishOrderEvent(
                 request.productId(), request.quantity(), request.customerEmail());
 
@@ -40,7 +51,10 @@ public class OrderService {
                 request.quantity(),
                 request.customerEmail(),
                 total,
-                "QUEUED_FOR_FULFILLMENT",
+                "CONFIRMED_AND_QUEUED",
+                payment.paymentId(),
+                delivery.trackingNumber(),
+                notification.notificationId(),
                 sqsMessageId
         );
         return orderRepository.save(order);

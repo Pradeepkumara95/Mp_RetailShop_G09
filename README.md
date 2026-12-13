@@ -1,22 +1,27 @@
-# LuxeRetail Global Flash Sale — AWS Microservices & DevSecOps
+# LuxeRetail Global Flash Sale — 5 Microservices on AWS (`Mp_RetailShop_G09`)
 
-Case Study 4 implementation using **Java 17 + Spring Boot 3.2**, **Spring Cloud Netflix Eureka (Discovery Server & Clients)**, **AWS**, and **GitHub Actions DevSecOps**.
+Case Study 4 implementation using **Java 17 + Spring Boot 3.2**, **Spring Cloud Netflix Eureka (Discovery Server + 5 Discovery Client Microservices)**, **AWS**, and **GitHub Actions DevSecOps**.
 
 ## Architecture Components
 
 * **`eureka-server` (`:8761`)**: Spring Cloud Netflix Eureka Discovery Server (`@EnableEurekaServer`).
-* **`inventory-service` (`:8081`)**: Eureka Discovery Client managing flash-sale product stock (`GET /api/inventory`, `POST /api/inventory/{id}/reserve`, `POST /api/inventory/{id}/restock`).
-* **`order-service` (`:8080`)**: Eureka Discovery Client discovering `inventory-service` via `@LoadBalanced RestTemplate` and decoupling flash-sale orders to **Amazon SQS** (`POST /api/orders`, `GET /api/orders`, `GET /api/orders/discovery-status`).
-* **`static-web/`**: Static storefront for **Amazon S3 + CloudFront CDN**.
-* **`.github/workflows/devsecops.yml`**: Automated Maven build & tests, SonarCloud Quality Gate, Trivy security scan, and AWS OIDC deployment.
+* **5 Eureka Discovery Client Microservices:**
+  1. **`inventory-service` (`:8081`)**: Flash-sale Sri Lankan rice stock management (`RICE-KEERI-01`, `RICE-NADU-02`, `RICE-KEKULU-03`).
+  2. **`order-service` (`:8080`)**: Checkout orchestrator calling the other 4 microservices via `@LoadBalanced RestTemplate` (Eureka discovery) + **Amazon SQS** decoupling.
+  3. **`payment-service` (`:8082`)**: Flash-sale payment authorization (`POST /api/payments/charge`, `GET /api/payments`).
+  4. **`notification-service` (`:8083`)**: Customer order confirmation logs (`POST /api/notifications/send`, `GET /api/notifications`).
+  5. **`delivery-service` (`:8084`)**: Flash-sale dispatch scheduling (`POST /api/deliveries/schedule`, `GET /api/deliveries`).
+* **`static-web/index.html`**: Simple storefront UI for **Amazon S3 + CloudFront CDN**.
+* **`scripts/start-local.ps1` & `scripts/stop-local.ps1`**: 1-command start/stop helpers for all 6 Spring Boot processes.
+* **`.github/workflows/devsecops.yml`**: Automated Maven build & tests, SonarCloud Quality Gate, Trivy scan, and AWS OIDC deploy.
 * **`infra/`**: AWS IAM OIDC & RBAC policies, S3 Hot/Cool/Archive lifecycle policy, and CloudWatch dashboard JSON.
-* **`docs/TEAM-AWS-GUIDE.md`**: Step-by-step local run, AWS setup, and 5-member report guide.
+* **`docs/TEAM-AWS-GUIDE.md`**: Step-by-step AWS setup and 5-member report guide.
 
 ## Team Division (5 Members / 5 Devices)
 
-| Member | Focus Area | Weight | Git Branch |
+| Member | Microservice & Cloud Focus Area | Weight | Git Branch |
 | :--- | :--- | :---: | :--- |
-| Member 1 | Java Microservices (Eureka + Inventory + Order) & AWS Compute + CloudFront | 25% | `feat/api-architecture` |
+| Member 1 | Java 5-Microservice Architecture (`eureka-server` + 5 clients) & AWS Compute + CloudFront | 25% | `feat/api-architecture` |
 | Member 2 | DevSecOps CI/CD (Maven, SonarCloud, Trivy, AWS Deploy) | 25% | `feat/devsecops-cicd` |
 | Member 3 | Security, AWS IAM (RBAC), Secrets Manager & Shared Responsibility | 20% | `feat/security-iam` |
 | Member 4 | Data Management & Resilience (RDS, SQS, S3 Lifecycle, RTO/RPO) | 15% | `feat/data-resilience` |
@@ -25,11 +30,12 @@ Case Study 4 implementation using **Java 17 + Spring Boot 3.2**, **Spring Cloud 
 ## Quick Local Run & Tests
 
 ```powershell
-# Run all unit & integration tests across all 3 services
+# Run all unit & integration tests across Eureka + 5 microservices
 .\mvnw.cmd clean test
 
-# Or start all 3 microservices locally in 3 terminals:
-.\mvnw.cmd -pl eureka-server spring-boot:run
-.\mvnw.cmd -pl inventory-service spring-boot:run
-.\mvnw.cmd -pl order-service spring-boot:run
+# Start Eureka + all 5 microservices in one command:
+.\scripts\start-local.ps1
+
+# Stop all 6 local processes:
+.\scripts\stop-local.ps1
 ```

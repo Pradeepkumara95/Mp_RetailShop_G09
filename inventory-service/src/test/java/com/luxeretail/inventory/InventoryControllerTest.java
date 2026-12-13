@@ -26,14 +26,14 @@ class InventoryControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].productId").exists());
 
-        mockMvc.perform(post("/api/inventory/LUX-WATCH-01/reserve").param("quantity", "2"))
+        mockMvc.perform(post("/api/inventory/RICE-KEERI-01/reserve").param("quantity", "2"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.availableStock").value(48));
     }
 
     @Test
     void shouldReturnConflictWhenStockInsufficient() throws Exception {
-        mockMvc.perform(post("/api/inventory/LUX-BAG-02/reserve").param("quantity", "9999"))
+        mockMvc.perform(post("/api/inventory/RICE-NADU-02/reserve").param("quantity", "9999"))
                 .andExpect(status().isConflict());
     }
 }

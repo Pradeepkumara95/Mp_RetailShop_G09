@@ -10,7 +10,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 /**
- * Represents a flash-sale customer order queued for fulfillment.
+ * Represents a flash-sale customer order orchestrated across all 5 microservices.
  */
 @Entity
 @Table(name = "flash_orders")
@@ -35,6 +35,15 @@ public class FlashOrder {
     @Column(nullable = false, length = 32)
     private String status;
 
+    @Column(length = 64)
+    private String paymentId;
+
+    @Column(length = 64)
+    private String trackingNumber;
+
+    @Column(length = 64)
+    private String notificationId;
+
     @Column(length = 128)
     private String sqsMessageId;
 
@@ -50,12 +59,18 @@ public class FlashOrder {
             String customerEmail,
             BigDecimal totalAmount,
             String status,
+            String paymentId,
+            String trackingNumber,
+            String notificationId,
             String sqsMessageId) {
         this.productId = productId;
         this.quantity = quantity;
         this.customerEmail = customerEmail;
         this.totalAmount = totalAmount;
         this.status = status;
+        this.paymentId = paymentId;
+        this.trackingNumber = trackingNumber;
+        this.notificationId = notificationId;
         this.sqsMessageId = sqsMessageId;
         this.createdAt = Instant.now();
     }
@@ -82,6 +97,18 @@ public class FlashOrder {
 
     public String getStatus() {
         return status;
+    }
+
+    public String getPaymentId() {
+        return paymentId;
+    }
+
+    public String getTrackingNumber() {
+        return trackingNumber;
+    }
+
+    public String getNotificationId() {
+        return notificationId;
     }
 
     public String getSqsMessageId() {

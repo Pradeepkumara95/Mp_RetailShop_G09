@@ -3,24 +3,25 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LuxeRetail Global Flash Sale (S3 + CloudFront Demo)</title>
+  <title>LuxeRetail Sri Lankan Rice Flash Sale (5 Microservices Demo)</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; background: #0f172a; color: #e2e8f0; }
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; background: #0f172a; color: #e2e8f0; }
     h1 { color: #f8fafc; margin-bottom: 0.25rem; }
     .subtitle { color: #94a3b8; margin-bottom: 1.5rem; }
     .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
     label { display: block; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 0.25rem; }
-    input, select, button { padding: 0.55rem 0.75rem; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; }
+    input, button { padding: 0.55rem 0.75rem; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; }
     input { width: 100%; box-sizing: border-box; margin-bottom: 0.75rem; }
-    button { background: #2563eb; border-color: #2563eb; cursor: pointer; font-weight: 600; }
+    button { background: #2563eb; border-color: #2563eb; cursor: pointer; font-weight: 600; margin-right: 0.5rem; margin-bottom: 0.5rem; }
     button:hover { background: #1d4ed8; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+    .pick-btn { background: #0f766e; border-color: #0f766e; margin-top: 0.5rem; }
     pre { background: #020617; padding: 0.75rem; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; }
   </style>
 </head>
 <body>
-  <h1>LuxeRetail Global Flash Sale</h1>
-  <p class="subtitle">Static storefront hosted on Amazon S3 + CloudFront CDN calling AWS Spring Boot + Eureka microservices</p>
+  <h1>LuxeRetail Sri Lankan Rice Flash Sale</h1>
+  <p class="subtitle">Static UI (Amazon S3 + CloudFront) calling 5 Eureka Microservices: Inventory, Order, Payment, Notification &amp; Delivery</p>
 
   <div class="card">
     <label for="inventoryUrl">Inventory Service Base URL</label>
@@ -28,15 +29,15 @@
     <label for="orderUrl">Order Service Base URL</label>
     <input id="orderUrl" value="http://localhost:8080" />
     <button onclick="loadInventory()">Refresh Flash Sale Inventory</button>
-    <button onclick="checkDiscovery()">Check Eureka Discovery</button>
+    <button onclick="checkDiscovery()">Check All 5 Services in Eureka</button>
   </div>
 
   <div id="inventoryGrid" class="grid"></div>
 
   <div class="card">
-    <h3>Place Flash Sale Order</h3>
+    <h3>Place Flash Sale Rice Order</h3>
     <label for="productId">Product ID</label>
-    <input id="productId" value="LUX-WATCH-01" />
+    <input id="productId" value="RICE-KEERI-01" />
     <label for="quantity">Quantity</label>
     <input id="quantity" type="number" min="1" value="1" />
     <label for="email">Customer Email</label>
@@ -52,6 +53,10 @@
   <script>
     const out = document.getElementById('output');
 
+    function selectProduct(id) {
+      document.getElementById('productId').value = id;
+    }
+
     async function loadInventory() {
       const base = document.getElementById('inventoryUrl').value.replace(/\/$/, '');
       const res = await fetch(`${base}/api/inventory`);
@@ -60,8 +65,9 @@
         <div class="card">
           <strong>${item.name}</strong><br/>
           <small>${item.productId}</small><br/>
-          Price: $${item.price}<br/>
-          Stock left: <strong>${item.availableStock}</strong>
+          Price: Rs. ${item.price}<br/>
+          Stock left: <strong>${item.availableStock}</strong><br/>
+          <button class="pick-btn" onclick="selectProduct('${item.productId}')">Select</button>
         </div>
       `).join('');
       out.textContent = JSON.stringify(data, null, 2);

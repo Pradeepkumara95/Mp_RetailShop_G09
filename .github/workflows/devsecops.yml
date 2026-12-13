@@ -42,6 +42,9 @@ jobs:
             eureka-server/target/*.jar
             inventory-service/target/*.jar
             order-service/target/*.jar
+            payment-service/target/*.jar
+            notification-service/target/*.jar
+            delivery-service/target/*.jar
 
   sonarqube-quality-gate:
     name: SonarCloud Code Quality Gate
@@ -121,7 +124,7 @@ jobs:
         if: ${{ vars.EB_DEPLOY_BUCKET != '' }}
         run: |
           VERSION_TAG="v-${{ github.run_number }}"
-          aws s3 cp dist/eureka-server/target/eureka-server-1.0.0.jar s3://${{ vars.EB_DEPLOY_BUCKET }}/eureka-server-${VERSION_TAG}.jar
-          aws s3 cp dist/inventory-service/target/inventory-service-1.0.0.jar s3://${{ vars.EB_DEPLOY_BUCKET }}/inventory-service-${VERSION_TAG}.jar
-          aws s3 cp dist/order-service/target/order-service-1.0.0.jar s3://${{ vars.EB_DEPLOY_BUCKET }}/order-service-${VERSION_TAG}.jar
+          for svc in eureka-server inventory-service order-service payment-service notification-service delivery-service; do
+            aws s3 cp "dist/${svc}/target/${svc}-1.0.0.jar" "s3://${{ vars.EB_DEPLOY_BUCKET }}/${svc}-${VERSION_TAG}.jar"
+          done
           echo "Uploaded version ${VERSION_TAG} to S3 deployment bucket."

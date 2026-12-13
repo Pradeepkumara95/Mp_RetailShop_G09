@@ -19,9 +19,9 @@ public class DataSeeder {
         return args -> {
             if (repository.count() == 0) {
                 repository.saveAll(List.of(
-                        new InventoryItem("LUX-WATCH-01", "Luxe Chrono Gold Edition", new BigDecimal("499.00"), 50),
-                        new InventoryItem("LUX-BAG-02", "Milano Leather Flash Tote", new BigDecimal("299.00"), 35),
-                        new InventoryItem("LUX-PERFUME-03", "Velvet Oud Reserve 100ml", new BigDecimal("149.00"), 100)
+                        new InventoryItem("RICE-KEERI-01", "Keeri Samba Rice (5kg)", new BigDecimal("1300.00"), 50),
+                        new InventoryItem("RICE-NADU-02", "White Nadu Rice (5kg)", new BigDecimal("1150.00"), 35),
+                        new InventoryItem("RICE-KEKULU-03", "Red Kekulu Rice (5kg)", new BigDecimal("1050.00"), 100)
                 ));
             }
         };
